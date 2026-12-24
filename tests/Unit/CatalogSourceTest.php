@@ -182,4 +182,20 @@ class CatalogSourceTest extends TestCase
             @rmdir($directory);
         }
     }
+
+    public function testAnOrganisationWithNoRepositoriesIsNotBlamedOnTheRequestCap(): void
+    {
+        $source = new GitHubOrgSource($this->http([]), $this->cache(), 'acme');
+
+        self::assertSame([], $source->all());
+        self::assertSame("GitHub has no public repositories under 'acme'", $source->unavailableReason());
+    }
+
+    public function testAnOrganisationGitHubRefusesToListMayBeTheRequestCap(): void
+    {
+        $source = new GitHubOrgSource($this->httpQueue([new Response(403), new Response(403)]), $this->cache(), 'acme');
+
+        self::assertSame([], $source->all());
+        self::assertStringContainsString('60 per hour', (string) $source->unavailableReason());
+    }
 }

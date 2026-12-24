@@ -13,12 +13,6 @@ return [
 
         [
             'driver' => 'github-org',
-            'name' => 'Extras-Evolution',
-            'organization' => 'extras-evolution',
-        ],
-
-        [
-            'driver' => 'github-org',
             'name' => 'EvoCMS Community',
             'organization' => 'evocms-community',
         ],
@@ -69,8 +63,7 @@ return [
             'CodeMirror' => 'evolution-cms/ecodemirror',
         ],
 
-        // extras-evolution/Updater publishes no tag at all, so a takeover would install its
-        // default branch over the release Evolution ships.
+        // Evolution ships Updater itself, and the catalog holds no release to put in its place.
         'ignore' => ['Updater'],
     ],
 

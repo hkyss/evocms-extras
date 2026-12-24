@@ -52,8 +52,10 @@ jobs:
       - name: Unpin the platform
         run: composer config --unset platform.php
 
+      # Composer leaves releases with a known advisory out of a resolve, Illuminate 8 among them,
+      # and the lowest run then tests Illuminate 11. Nothing from this job is shipped.
       - name: Install dependencies
-        run: composer update --prefer-dist --no-interaction --no-progress ${{ matrix.dependencies == 'lowest' && '--prefer-lowest' || '' }}
+        run: composer update --prefer-dist --no-interaction --no-progress ${{ matrix.dependencies == 'lowest' && '--prefer-lowest --no-security-blocking' || '' }}
 
       - name: Run tests
         run: composer test
