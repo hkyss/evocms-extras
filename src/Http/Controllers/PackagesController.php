@@ -63,11 +63,17 @@ class PackagesController
             return $this->unknown($intent);
         }
 
+        $version = (string) $request->query('version', '');
+
+        if ($intent !== Intent::Remove && !$extra->offers($version)) {
+            return $this->unlisted();
+        }
+
         $installer = null;
 
         try {
             $installer = $this->installers->for($extra);
-            $plan = $installer->plan($extra, $intent, (string) $request->query('version', ''));
+            $plan = $installer->plan($extra, $intent, $version);
         } catch (ExtrasException $e) {
             return $this->refuse($e->getMessage(), 422);
         } finally {
@@ -99,6 +105,10 @@ class PackagesController
 
         if ($extra === null) {
             return $this->unknown($intent);
+        }
+
+        if ($intent !== Intent::Remove && !$extra->offers($version)) {
+            return $this->unlisted();
         }
 
         if (!$this->mutex->acquire()) {
@@ -190,6 +200,11 @@ class PackagesController
                 : 'Пакета нет в каталоге.',
             404
         );
+    }
+
+    private function unlisted(): JsonResponse
+    {
+        return $this->refuse('Такой версии у пакета нет.', 422);
     }
 
     /** @return array<string,mixed> */

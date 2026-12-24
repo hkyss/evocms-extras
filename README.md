@@ -79,9 +79,11 @@ running is answered `409` rather than left to run two Composer resolutions over 
 with an error while the module or another command holds it; a `--dry-run` takes none. A lock file
 that cannot be opened counts as held.
 
-The endpoints live under `/api/v1/extras/admin` and answer to a signed-in manager and nobody else;
-a write — an install or a removal — also has to carry `X-Requested-With`, which the module's jQuery
-sends and a form on another site cannot.
+The endpoints live under `/api/v1/extras/admin` and answer to a signed-in manager whose role may run
+modules (`exec_module`), the permission the header entry asks for. Planning, installing and
+removing also ask for the permission to save plugins (`save_plugin`), which of the roles Evolution
+3.1 ships only Administrator has. A write also has to carry `X-Requested-With`, which the module's
+jQuery sends and a form on another site cannot.
 
 ## Formats
 

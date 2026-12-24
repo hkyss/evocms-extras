@@ -100,6 +100,13 @@ final class Extra
         return $this->defaultBranch !== '' ? $this->defaultBranch : 'master';
     }
 
+    public function offers(string $version): bool
+    {
+        return $version === ''
+            || $version === $this->defaultVersion()
+            || in_array($version, $this->versions, true);
+    }
+
     public function latestVersion(): string
     {
         return $this->latestVersion;

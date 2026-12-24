@@ -5,6 +5,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), version
 their options, the `Installer` interface, the catalog snapshot schema — is stable: a breaking
 change needs a major version.
 
+## [1.8.0] - 2026-12-24
+
+### Changed
+
+- The module's API asks for the same permission as its menu entry, `exec_module`. Planning,
+  installing and removing also ask for `save_plugin`, which of the default roles only Administrator
+  has. Give it to any other role that manages extras from the manager.
+
 ## [1.7.1] - 2026-12-24
 
 The `extras-evolution` organisation has no repositories on GitHub any more, and the catalog stops

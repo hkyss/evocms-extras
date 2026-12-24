@@ -73,13 +73,24 @@ class Catalog
         return $merged;
     }
 
-    /** Falls back to per-source lookup so a coordinate missing from the snapshot still resolves. */
-    public function find(Coordinate $coordinate): ?Extra
+    public function listed(Coordinate $coordinate): ?Extra
     {
         foreach ($this->all() as $extra) {
             if ($extra->coordinate()->equals($coordinate)) {
                 return $extra;
             }
+        }
+
+        return null;
+    }
+
+    /** Falls back to per-source lookup so a coordinate missing from the snapshot still resolves. */
+    public function find(Coordinate $coordinate): ?Extra
+    {
+        $listed = $this->listed($coordinate);
+
+        if ($listed !== null) {
+            return $listed;
         }
 
         foreach ($this->sources as $source) {

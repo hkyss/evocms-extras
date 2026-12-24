@@ -55,7 +55,7 @@ class CatalogListing
 
     public function installable(Coordinate $coordinate): ?Extra
     {
-        return ManagerModule::isSelf($coordinate) ? null : $this->catalog->find($coordinate);
+        return ManagerModule::isSelf($coordinate) ? null : $this->catalog->listed($coordinate);
     }
 
     private function onlyHere(string $coordinate): ?Extra
