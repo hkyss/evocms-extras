@@ -13,6 +13,14 @@ change needs a major version.
   installing and removing also ask for `save_plugin`, which of the default roles only Administrator
   has. Give it to any other role that manages extras from the manager.
 
+### Fixed
+
+- `extra:install`, `extra:update`, the module and `extra:takeover` read the releases of a Composer
+  extra from Packagist. The bundled snapshot answers only when Packagist does not; it used to decide
+  the version and could downgrade a site. A pre-release no longer counts as the latest release.
+- Without `--use-version` nothing is moved to an older release, and a constraint such as `^1.0` is
+  kept instead of being replaced by an exact version.
+
 ## [1.7.1] - 2026-12-24
 
 The `extras-evolution` organisation has no repositories on GitHub any more, and the catalog stops

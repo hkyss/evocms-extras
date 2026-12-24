@@ -218,6 +218,11 @@ php artisan extra:update --dry-run
 With no arguments it offers the installed extras as a list to tick, and updates everything
 installed when run unattended.
 
+For a Composer extra the releases are read from Packagist; the bundled snapshot answers only when
+Packagist does not. A constraint that is not an exact version, such as `^1.0`, is kept and Composer
+moves within it. Without `--use-version` nothing goes back to an older release than the one the site
+runs.
+
 ### `extra:remove`
 
 ```bash

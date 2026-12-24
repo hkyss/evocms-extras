@@ -5,6 +5,7 @@ namespace hkyss\Extras\Installer;
 use hkyss\Extras\Domain\Extra;
 use hkyss\Extras\Domain\ExtraFormat;
 use hkyss\Extras\Domain\InstalledState;
+use hkyss\Extras\Domain\Version;
 use hkyss\Extras\Support\Paths;
 use hkyss\Extras\Support\PublishedAssets;
 
@@ -35,7 +36,9 @@ class ComposerInstaller implements Installer, EnumeratesInstalled
             return $this->planRemoval($extra, $state);
         }
 
-        $constraint = $this->constraint($extra, $version);
+        $unrequested = !Version::isRequested($version) && $state->isInstalled();
+        $keepsConstraint = $unrequested && (!Version::isNumbered($state->constraint()) || !self::hasReleases($extra));
+        $constraint = $keepsConstraint ? $state->constraint() : $this->constraint($extra, $version);
 
         $plan = new InstallPlan(
             $extra->coordinate(),
@@ -51,7 +54,20 @@ class ComposerInstaller implements Installer, EnumeratesInstalled
             return $plan;
         }
 
-        if ($state->isInstalled() && $state->constraint() === $constraint && $intent === Intent::Install) {
+        if ($unrequested && Version::isNewer($state->version(), $constraint)) {
+            $plan->warn(sprintf(
+                "'%s' %s is newer than %s, the latest release known; pass --use-version to go back",
+                $coordinate,
+                $state->version(),
+                $constraint
+            ));
+
+            return $plan;
+        }
+
+        if ($keepsConstraint) {
+            $plan->warn("'{$coordinate}' stays required as '{$constraint}'; pass --use-version to change that");
+        } elseif ($state->isInstalled() && $state->constraint() === $constraint && $intent === Intent::Install) {
             $plan->warn("'{$coordinate}' is already required as '{$constraint}'");
         }
 
@@ -65,11 +81,13 @@ class ComposerInstaller implements Installer, EnumeratesInstalled
             $plan->forbid("'{$coordinate}' needs the {$extension} extension, which this PHP does not load");
         }
 
-        $plan->step(
-            StepKind::ManifestRequire,
-            "require {$coordinate}:{$constraint} in " . $this->relative($this->manifest->path()),
-            ['coordinate' => $coordinate, 'constraint' => $constraint]
-        );
+        if (!$keepsConstraint) {
+            $plan->step(
+                StepKind::ManifestRequire,
+                "require {$coordinate}:{$constraint} in " . $this->relative($this->manifest->path()),
+                ['coordinate' => $coordinate, 'constraint' => $constraint]
+            );
+        }
 
         $this->planComposerRun($plan, $coordinate);
 
@@ -364,15 +382,16 @@ class ComposerInstaller implements Installer, EnumeratesInstalled
 
     private function constraint(Extra $extra, string $version): string
     {
-        $version = trim($version);
-
-        if ($version === '' || strtolower($version) === 'latest') {
-            $default = $extra->defaultVersion();
-
-            return $default !== '' ? $default : '*';
+        if (Version::isRequested($version)) {
+            return trim($version);
         }
 
-        return $version;
+        return self::hasReleases($extra) ? $extra->defaultVersion() : '*';
+    }
+
+    private static function hasReleases(Extra $extra): bool
+    {
+        return $extra->latestVersion() !== '' || $extra->versions() !== [];
     }
 
     /** @return array<string,mixed> */

@@ -5,6 +5,7 @@ namespace hkyss\Extras\Installer;
 use hkyss\Extras\Domain\Extra;
 use hkyss\Extras\Domain\ExtraFormat;
 use hkyss\Extras\Domain\InstalledState;
+use hkyss\Extras\Domain\Version;
 use hkyss\Extras\Exceptions\ExtrasException;
 use hkyss\Extras\Legacy\ElementType;
 use hkyss\Extras\Legacy\ElementWriter;
@@ -74,6 +75,17 @@ class LegacyInstaller implements Installer, EnumeratesInstalled, HoldsArchives
         $state = $this->installedState($extra);
 
         $plan = new InstallPlan($extra->coordinate(), ExtraFormat::Legacy, $intent, $ref, $state->version());
+
+        if (!Version::isRequested($version) && $state->isInstalled() && Version::isNewer($state->version(), $ref)) {
+            $plan->warn(sprintf(
+                "'%s' %s is newer than %s, the latest release known; pass --use-version to go back",
+                $extra->coordinate(),
+                $state->version(),
+                $ref
+            ));
+
+            return $plan;
+        }
 
         $this->guardCompatibility($plan, $extra);
 

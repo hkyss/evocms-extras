@@ -179,6 +179,20 @@ final class Extra
         return $clone;
     }
 
+    /**
+     * @param list<string>         $versions
+     * @param array<string,string> $requires
+     */
+    public function withReleases(string $latestVersion, array $versions, array $requires): self
+    {
+        $clone = clone $this;
+        $clone->latestVersion = $latestVersion;
+        $clone->versions = $versions;
+        $clone->requires = $requires;
+
+        return $clone;
+    }
+
     /** @return array<string,mixed> */
     public function toArray(): array
     {

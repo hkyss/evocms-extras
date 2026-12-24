@@ -104,6 +104,28 @@ class Catalog
         return null;
     }
 
+    /** The curated listing may be months old, so releases are read from where Composer will get them. */
+    public function current(Extra $extra): Extra
+    {
+        if ($extra->format() !== ExtraFormat::Composer) {
+            return $extra;
+        }
+
+        foreach ($this->sources as $source) {
+            if ($source instanceof SnapshotSource) {
+                continue;
+            }
+
+            $live = $source->find($extra->coordinate());
+
+            if ($live !== null && $live->format() === ExtraFormat::Composer && $live->latestVersion() !== '') {
+                return $extra->withReleases($live->latestVersion(), $live->versions(), $live->requires());
+            }
+        }
+
+        return $extra;
+    }
+
     /** @return list<Extra> */
     public function search(string $needle, ?ExtraFormat $format = null): array
     {

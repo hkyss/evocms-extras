@@ -154,6 +154,7 @@ class TakeoverPlanner
             );
         }
 
+        $extra = $this->catalog->current($extra);
         $unmet = $this->unmet($extra);
 
         if ($unmet !== null) {

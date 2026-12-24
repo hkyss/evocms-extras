@@ -9,6 +9,11 @@ use hkyss\Extras\Domain\ExtraFormat;
 
 class LookupOnlySource implements CatalogSource
 {
+    /** @param list<string> $versions */
+    public function __construct(private readonly string $latest = '', private readonly array $versions = [])
+    {
+    }
+
     public function name(): string
     {
         return 'Lookup';
@@ -21,7 +26,12 @@ class LookupOnlySource implements CatalogSource
 
     public function find(Coordinate $coordinate): ?Extra
     {
-        return new Extra($coordinate, ExtraFormat::Composer);
+        return new Extra(
+            $coordinate,
+            ExtraFormat::Composer,
+            latestVersion: $this->latest,
+            versions: $this->versions
+        );
     }
 
     public function unavailableReason(): ?string

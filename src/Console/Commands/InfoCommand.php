@@ -3,6 +3,7 @@
 namespace hkyss\Extras\Console\Commands;
 
 use hkyss\Extras\Domain\Extra;
+use hkyss\Extras\Installer\Intent;
 
 class InfoCommand extends AbstractExtraCommand
 {
@@ -16,7 +17,7 @@ class InfoCommand extends AbstractExtraCommand
     {
         $coordinate = $this->argument('coordinate');
         $extra = is_string($coordinate) && $coordinate !== ''
-            ? $this->resolve($coordinate)
+            ? $this->resolve($coordinate, Intent::Install)
             : $this->pick();
 
         if ($extra === null) {

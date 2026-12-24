@@ -156,7 +156,7 @@ abstract class AbstractExtraCommand extends Command
         return self::FAILURE;
     }
 
-    protected function resolve(string $input): ?Extra
+    protected function resolve(string $input, Intent $intent): ?Extra
     {
         $ui = $this->ui();
         $coordinate = Coordinate::tryParse($input);
@@ -178,7 +178,7 @@ abstract class AbstractExtraCommand extends Command
             return null;
         }
 
-        return $extra;
+        return $intent === Intent::Remove ? $extra : $this->catalog->current($extra);
     }
 
     protected function reportCatalogProblems(): void
@@ -442,7 +442,7 @@ abstract class AbstractExtraCommand extends Command
         $continue = (bool) $this->option('continue-on-error');
 
         foreach ($coordinates as $coordinate) {
-            $extra = $this->resolve($coordinate);
+            $extra = $this->resolve($coordinate, $intent);
 
             if ($extra === null) {
                 $failed++;

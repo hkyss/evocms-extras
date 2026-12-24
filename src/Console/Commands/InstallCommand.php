@@ -46,7 +46,7 @@ class InstallCommand extends AbstractExtraCommand
         }
 
         if ($picked && count($coordinates) === 1 && $version === '') {
-            $extra = $this->resolve($coordinates[0]);
+            $extra = $this->resolve($coordinates[0], Intent::Install);
 
             if ($extra === null) {
                 return self::FAILURE;
