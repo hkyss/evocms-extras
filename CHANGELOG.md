@@ -25,6 +25,9 @@ change needs a major version.
   no longer skip them.
 - A failed Composer run puts `core/composer.lock` back along with the manifest and reinstalls what
   it names. The lock used to keep the change that the message called rolled back.
+- A legacy removal that cannot delete a file fails and keeps the record of what is left, so it can
+  be run again.
+- `extra:update` of a legacy extra that is not installed installs nothing.
 
 ## [1.7.1] - 2026-12-24
 

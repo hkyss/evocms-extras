@@ -76,6 +76,12 @@ class LegacyInstaller implements Installer, EnumeratesInstalled, HoldsArchives
 
         $plan = new InstallPlan($extra->coordinate(), ExtraFormat::Legacy, $intent, $ref, $state->version());
 
+        if ($intent === Intent::Update && !$state->isInstalled()) {
+            $plan->block(sprintf("'%s' is not installed; nothing to update", $extra->coordinate()));
+
+            return $plan;
+        }
+
         if (!Version::isRequested($version) && $state->isInstalled() && Version::isNewer($state->version(), $ref)) {
             $plan->warn(sprintf(
                 "'%s' %s is newer than %s, the latest release known; pass --use-version to go back",
@@ -539,6 +545,7 @@ class LegacyInstaller implements Installer, EnumeratesInstalled, HoldsArchives
         $restored = 0;
         $pruned = 0;
         $notes = [];
+        $stuck = [];
 
         foreach ($plan->stepsOf(StepKind::FileDelete) as $step) {
             $path = (string) $step->get('path');
@@ -546,6 +553,7 @@ class LegacyInstaller implements Installer, EnumeratesInstalled, HoldsArchives
 
             if (!@unlink($path)) {
                 $notes[] = 'Could not delete ' . $path;
+                $stuck[] = $path;
                 continue;
             }
 
@@ -603,16 +611,52 @@ class LegacyInstaller implements Installer, EnumeratesInstalled, HoldsArchives
             $notes[] = 'left in place: ' . (string) $step->get('path');
         }
 
-        $this->records->forget($plan->coordinate());
+        if ($stuck === []) {
+            $this->records->forget($plan->coordinate());
+        } else {
+            $this->keepRecordOf($plan, $stuck);
+        }
 
         // The elements are gone from the tables and still in the compiled cache, where the
         // next request would evaluate one whose files left with it.
         $this->cache->clear();
 
+        if ($stuck !== []) {
+            return Outcome::failure(
+                sprintf(
+                    '%s is not fully removed: %d file(s) could not be deleted; fix their permissions and remove it again',
+                    $plan->coordinate(),
+                    count($stuck)
+                ),
+                $notes
+            );
+        }
+
         return Outcome::success(
             sprintf('%s removed (%d file(s) deleted, %d restored)', $plan->coordinate(), $deleted, $restored),
             $notes
         );
+    }
+
+    /** @param list<string> $paths */
+    private function keepRecordOf(InstallPlan $plan, array $paths): void
+    {
+        $record = $this->records->find($plan->coordinate());
+
+        if ($record === null) {
+            return;
+        }
+
+        $base = rtrim($this->paths->base(), '/\\') . DIRECTORY_SEPARATOR;
+        $left = array_flip(array_map(static fn (string $path): string => substr($path, strlen($base)), $paths));
+
+        $this->records->put($plan->coordinate(), ExtraFormat::Legacy->value, [
+            'version' => (string) $record->version,
+            'files' => array_intersect_key($record->fileList(), $left),
+            'backups' => array_intersect_key($record->backupMap(), $left),
+            'elements' => [],
+            'sql_hashes' => $record->appliedSqlHashes(),
+        ]);
     }
 
     /** @return list<array{evtid:int,priority:int}>|null */
