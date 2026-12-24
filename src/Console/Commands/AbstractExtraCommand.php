@@ -12,6 +12,7 @@ use hkyss\Extras\Console\Ui;
 use hkyss\Extras\Domain\Coordinate;
 use hkyss\Extras\Domain\Extra;
 use hkyss\Extras\Domain\ExtraFormat;
+use hkyss\Extras\Domain\Version;
 use hkyss\Extras\Exceptions\ExtrasException;
 use hkyss\Extras\Installer\HoldsArchives;
 use hkyss\Extras\Installer\Installer;
@@ -157,7 +158,7 @@ abstract class AbstractExtraCommand extends Command
         return self::FAILURE;
     }
 
-    protected function resolve(string $input, Intent $intent): ?Extra
+    protected function resolve(string $input, Intent $intent, string $version = ''): ?Extra
     {
         $ui = $this->ui();
         $coordinate = Coordinate::tryParse($input);
@@ -189,7 +190,9 @@ abstract class AbstractExtraCommand extends Command
             return null;
         }
 
-        return $intent === Intent::Remove ? $extra : $this->catalog->current($extra);
+        return $intent === Intent::Remove || Version::isRequested($version)
+            ? $extra
+            : $this->catalog->current($extra);
     }
 
     /**
@@ -486,7 +489,7 @@ abstract class AbstractExtraCommand extends Command
         $continue = (bool) $this->option('continue-on-error');
 
         foreach ($coordinates as $coordinate) {
-            $extra = $this->resolve($coordinate, $intent);
+            $extra = $this->resolve($coordinate, $intent, $version);
 
             if ($extra === null) {
                 $failed++;
