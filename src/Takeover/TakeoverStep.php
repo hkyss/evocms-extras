@@ -97,8 +97,17 @@ final class TakeoverStep
         return match ($this->action) {
             TakeoverAction::Retire => 'switch off ' . $rows . ' — ' . $this->reason,
             TakeoverAction::Replace => 'switch off ' . $rows . ' and install ' . $coordinate,
-            TakeoverAction::Adopt => 'set ' . $rows . ' aside and install ' . $coordinate,
+            TakeoverAction::Adopt => 'set ' . $rows . ' aside and install ' . $coordinate . $this->otherVersion(),
             TakeoverAction::Skip => 'leave ' . $rows . ' alone — ' . $this->reason,
         };
+    }
+
+    private function otherVersion(): string
+    {
+        if ($this->version !== '' || $this->extra === null) {
+            return '';
+        }
+
+        return sprintf(' at %s, while the site runs %s', $this->extra->defaultVersion(), $this->elements[0]->version());
     }
 }

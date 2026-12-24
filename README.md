@@ -309,8 +309,11 @@ format has no uninstall, and this package removes only what it has a record of.
   again through here beside them, so it gains an install record and can be removed afterwards. Set
   aside rather than written over: an installer of the legacy format finds its elements by name, so
   a row left under its own would be overwritten and there would be nothing left to switch back on.
-  The version is the one the site is running, where the catalog publishes that one — taking a site
-  off the version it chose is an update, not a takeover.
+  The version is the one the site is running, where the extra has a tag for it — taking a site off
+  the version it chose is an update, not a takeover. Where it has none, the plan says which version
+  goes in and which the site runs. Elements of the extra that were not set aside, chunks, variables
+  and templates included, stay as the site has them. `--dry-run` lists the files, elements and SQL
+  of every adopted extra.
 - **replace** a row the catalog answers for with a Composer package: the row goes dark and the
   package is installed in its place. `CodeMirror` for `evolution-cms/ecodemirror` is the one
   mapping shipped; the rest of the map is yours, under `takeover.replacements`.

@@ -3,6 +3,7 @@
 namespace hkyss\Extras\Console\Commands;
 
 use hkyss\Extras\Catalog\Catalog;
+use hkyss\Extras\Exceptions\ExtrasException;
 use hkyss\Extras\Installer\InstallerRegistry;
 use hkyss\Extras\Manager\Mutex;
 use hkyss\Extras\Record\TakeoverRecord;
@@ -54,6 +55,10 @@ class TakeoverCommand extends AbstractExtraCommand
 
         $this->reportCatalogProblems();
         $this->renderSteps($plan);
+
+        if ((bool) $this->option('dry-run') || $this->isInteractive()) {
+            $this->renderPreviews($plan);
+        }
 
         if ($plan->isEmpty()) {
             $ui->blank();
@@ -127,6 +132,23 @@ class TakeoverCommand extends AbstractExtraCommand
 
             foreach ($steps as $index => $step) {
                 $ui->treeItem($step->summary(), $index === count($steps) - 1, $action !== TakeoverAction::Skip);
+            }
+        }
+    }
+
+    private function renderPreviews(TakeoverPlan $plan): void
+    {
+        foreach ($plan->of(TakeoverAction::Adopt) as $step) {
+            try {
+                $preview = $this->spin('reading ' . $step->coordinate(), fn () => $this->takeover->preview($step));
+            } catch (ExtrasException $e) {
+                $this->ui()->note('warn', $step->coordinate() . ': ' . $e->getMessage());
+
+                continue;
+            }
+
+            if ($preview !== null) {
+                $this->renderPlan($preview);
             }
         }
     }

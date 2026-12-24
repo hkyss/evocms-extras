@@ -6,6 +6,7 @@ use hkyss\Extras\Domain\Extra;
 use hkyss\Extras\Exceptions\ExtrasException;
 use hkyss\Extras\Installer\HoldsArchives;
 use hkyss\Extras\Installer\InstallerRegistry;
+use hkyss\Extras\Installer\InstallPlan;
 use hkyss\Extras\Installer\Intent;
 use hkyss\Extras\Installer\Outcome;
 use hkyss\Extras\Record\TakeoverRecord;
@@ -275,16 +276,49 @@ class Takeover
             return Outcome::noop('nothing to install');
         }
 
-        return $this->through($extra, Intent::Install, $step->version());
+        return $this->through(
+            $extra,
+            Intent::Install,
+            $step->version(),
+            $step->action() === TakeoverAction::Adopt
+        );
     }
 
-    private function through(Extra $extra, Intent $intent, string $version): Outcome
+    /**
+     * What an adopt step would write, with the rows it sets aside still under their names.
+     *
+     * @throws ExtrasException
+     */
+    public function preview(TakeoverStep $step): ?InstallPlan
+    {
+        $extra = $step->extra();
+
+        if ($extra === null || $step->action() !== TakeoverAction::Adopt) {
+            return null;
+        }
+
+        $installer = $this->installers->for($extra);
+
+        try {
+            return $installer->plan($extra, Intent::Install, $step->version())->keepingElements(array_map(
+                static fn (SiteElement $element): string => $element->key(),
+                $step->elements()
+            ));
+        } finally {
+            if ($installer instanceof HoldsArchives) {
+                $installer->discardArchives();
+            }
+        }
+    }
+
+    private function through(Extra $extra, Intent $intent, string $version, bool $adopting = false): Outcome
     {
         $installer = null;
 
         try {
             $installer = $this->installers->for($extra);
             $plan = $installer->plan($extra, $intent, $version);
+            $plan = $adopting ? $plan->keepingElements() : $plan;
 
             if ($plan->isForbidden()) {
                 return Outcome::failure(implode('; ', $plan->forbidden()));

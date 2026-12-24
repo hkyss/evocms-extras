@@ -28,6 +28,9 @@ change needs a major version.
 - A legacy removal that cannot delete a file fails and keeps the record of what is left, so it can
   be run again.
 - `extra:update` of a legacy extra that is not installed installs nothing.
+- `extra:takeover` leaves the elements a site already has, other than the rows it sets aside, instead
+  of overwriting them. It looks the site's version up among the extra's tags, says when it installs
+  another one, and lists what each adopted extra would write in `--dry-run`.
 
 ## [1.7.1] - 2026-12-24
 

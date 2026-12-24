@@ -126,6 +126,20 @@ class Catalog
         return $extra;
     }
 
+    /** @return list<string> */
+    public function tags(Coordinate $coordinate): array
+    {
+        foreach ($this->sources as $source) {
+            $tags = $source instanceof TaggedSource ? $source->tagsOf($coordinate) : [];
+
+            if ($tags !== []) {
+                return $tags;
+            }
+        }
+
+        return [];
+    }
+
     /** @return list<Extra> */
     public function search(string $needle, ?ExtraFormat $format = null): array
     {

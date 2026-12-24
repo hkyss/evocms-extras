@@ -190,9 +190,13 @@ class TakeoverPlanner
      */
     private function versionOn(Extra $extra, array $elements): string
     {
+        $versions = $extra->versions() ?: $this->catalog->tags($extra->coordinate());
+
         foreach ($elements as $element) {
-            if (in_array($element->version(), $extra->versions(), true)) {
-                return $element->version();
+            foreach ($versions as $version) {
+                if (ltrim($version, 'vV') === ltrim($element->version(), 'vV')) {
+                    return $version;
+                }
             }
         }
 

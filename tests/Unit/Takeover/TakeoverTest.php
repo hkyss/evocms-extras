@@ -12,6 +12,7 @@ use hkyss\Extras\Installer\InstallerRegistry;
 use hkyss\Extras\Installer\InstallPlan;
 use hkyss\Extras\Installer\Intent;
 use hkyss\Extras\Installer\Outcome;
+use hkyss\Extras\Installer\PlanStep;
 use hkyss\Extras\Installer\StepKind;
 use hkyss\Extras\Legacy\ElementType;
 use hkyss\Extras\Takeover\SiteElement;
@@ -88,6 +89,49 @@ class RecordingInstaller implements Installer, EnumeratesInstalled
     public function installed(): array
     {
         return $this->installed;
+    }
+}
+
+/** Plans the way an archive over a site holding both of its elements does. */
+class ElementPlanningInstaller extends RecordingInstaller
+{
+    /** @var list<string> */
+    public array $written = [];
+    private bool $setAside = false;
+
+    public function plan(Extra $extra, Intent $intent, string $version = ''): InstallPlan
+    {
+        $plan = new InstallPlan($extra->coordinate(), $extra->format(), $intent, $version);
+        $snippet = $this->setAside ? 'create' : 'update';
+
+        $plan->step(StepKind::ElementUpsert, $snippet . ' snippet Ditto', [
+            'type' => ElementType::Snippet->value,
+            'name' => 'Ditto',
+            'action' => $snippet === 'create' ? 'insert' : 'update',
+        ]);
+        $plan->step(StepKind::ElementUpsert, 'update chunk row', [
+            'type' => ElementType::Chunk->value,
+            'name' => 'row',
+            'action' => 'update',
+        ]);
+
+        return $plan;
+    }
+
+    public function apply(InstallPlan $plan): Outcome
+    {
+        foreach ($plan->stepsOf(StepKind::ElementUpsert) as $step) {
+            $this->written[] = $step->summary();
+        }
+
+        return Outcome::success('installed');
+    }
+
+    public function afterSettingAside(): self
+    {
+        $this->setAside = true;
+
+        return $this;
     }
 }
 
@@ -293,6 +337,35 @@ class TakeoverTest extends TestCase
 
         self::assertFalse($outcome->isSuccessful());
         self::assertStringContainsString('php artisan migrate', $outcome->message());
+    }
+
+    public function testAnAdoptionLeavesTheElementsItDidNotSetAside(): void
+    {
+        $snippet = new SiteElement(ElementType::Snippet, 2, 'Ditto', '2.1');
+        $installer = (new ElementPlanningInstaller())->afterSettingAside();
+
+        $this->takeover($installer, new FakeSiteElements([$snippet]), new RememberedTakeovers())
+            ->apply(new TakeoverPlan([
+                TakeoverStep::adopt($this->extra('extras-evolution/Ditto', ExtraFormat::Legacy), [$snippet]),
+            ]));
+
+        self::assertSame(['create snippet Ditto'], $installer->written);
+    }
+
+    public function testThePreviewNamesWhatAnAdoptionWrites(): void
+    {
+        $snippet = new SiteElement(ElementType::Snippet, 2, 'Ditto', '2.1');
+        $installer = new ElementPlanningInstaller();
+        $step = TakeoverStep::adopt($this->extra('extras-evolution/Ditto', ExtraFormat::Legacy), [$snippet]);
+
+        $preview = $this->takeover($installer, new FakeSiteElements([$snippet]), new RememberedTakeovers())
+            ->preview($step);
+
+        self::assertNotNull($preview);
+        self::assertSame(
+            ['update snippet Ditto', 'keep chunk row (the site has its own)'],
+            array_map(static fn (PlanStep $planned): string => $planned->summary(), $preview->steps())
+        );
     }
 
     public function testWhatPlanningUnpackedIsDiscarded(): void
