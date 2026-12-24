@@ -23,6 +23,8 @@ change needs a major version.
 - `extra:remove` and `extra:update` work on an installed extra no source answers for any more, such
   as one from a private repository or an archived one. The bare `extra:update` and the remove list
   no longer skip them.
+- A failed Composer run puts `core/composer.lock` back along with the manifest and reinstalls what
+  it names. The lock used to keep the change that the message called rolled back.
 
 ## [1.7.1] - 2026-12-24
 

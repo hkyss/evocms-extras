@@ -37,6 +37,16 @@ class ComposerRunner
         ]);
     }
 
+    public function installFromLock(): ComposerResult
+    {
+        return $this->run([
+            'command' => 'install',
+            '--no-interaction' => true,
+            '--no-dev' => true,
+            '--optimize-autoloader' => true,
+        ]);
+    }
+
     /** @param array<string,mixed> $arguments */
     public function run(array $arguments): ComposerResult
     {
