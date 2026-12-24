@@ -9,7 +9,7 @@ use hkyss\Extras\Domain\Version;
 use hkyss\Extras\Support\Paths;
 use hkyss\Extras\Support\PublishedAssets;
 
-class ComposerInstaller implements Installer, EnumeratesInstalled
+class ComposerInstaller implements Installer, EnumeratesInstalled, RecognizesExtras
 {
     private Paths $paths;
     private ComposerManifest $manifest;
@@ -119,6 +119,11 @@ class ComposerInstaller implements Installer, EnumeratesInstalled
         }
 
         return $installed;
+    }
+
+    public function recognizes(string $coordinate): bool
+    {
+        return str_starts_with((string) ($this->packageComposer($coordinate)['type'] ?? ''), 'evolutioncms-');
     }
 
     public function installedState(Extra $extra): InstalledState

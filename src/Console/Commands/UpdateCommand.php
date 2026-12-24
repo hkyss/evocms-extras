@@ -23,7 +23,7 @@ class UpdateCommand extends AbstractExtraCommand
         $coordinates = $this->coordinates((array) $this->argument('coordinates'), $this->option('file'));
 
         if ($coordinates === []) {
-            $installed = $this->spin('reading installed extras', fn () => $this->installed());
+            $installed = $this->spin('reading installed extras', fn () => $this->installedExtras());
 
             if ($installed === []) {
                 $this->ui()->note('ok', 'Nothing is installed.');
@@ -62,19 +62,5 @@ class UpdateCommand extends AbstractExtraCommand
         }
 
         return $this->runMany($coordinates, Intent::Update, $version);
-    }
-
-    /** @return list<Extra> */
-    private function installed(): array
-    {
-        $installed = [];
-
-        foreach ($this->catalog->all() as $extra) {
-            if ($this->installers->stateOf($extra)->isInstalled()) {
-                $installed[] = $extra;
-            }
-        }
-
-        return $installed;
     }
 }

@@ -11,6 +11,7 @@ use hkyss\Extras\Console\Tty;
 use hkyss\Extras\Console\Ui;
 use hkyss\Extras\Domain\Coordinate;
 use hkyss\Extras\Domain\Extra;
+use hkyss\Extras\Domain\ExtraFormat;
 use hkyss\Extras\Exceptions\ExtrasException;
 use hkyss\Extras\Installer\HoldsArchives;
 use hkyss\Extras\Installer\Installer;
@@ -167,7 +168,17 @@ abstract class AbstractExtraCommand extends Command
             return null;
         }
 
+        $installed = $intent === Intent::Install ? null : $this->installers->installedExtra($coordinate);
+
+        if ($installed !== null && $intent === Intent::Remove) {
+            return $installed;
+        }
+
         $extra = $this->catalog->find($coordinate);
+
+        if ($installed !== null && $extra?->format() !== $installed->format()) {
+            $extra = $installed;
+        }
 
         if ($extra === null) {
             $ui->note('fail', "'{$coordinate}' was not found in the catalog.");
@@ -179,6 +190,39 @@ abstract class AbstractExtraCommand extends Command
         }
 
         return $intent === Intent::Remove ? $extra : $this->catalog->current($extra);
+    }
+
+    /**
+     * Every installed extra, whether or not a source still answers for it; the catalog only
+     * adds what it knows.
+     *
+     * @return list<Extra>
+     */
+    protected function installedExtras(): array
+    {
+        $extras = [];
+
+        foreach (array_keys($this->installers->installed()) as $name) {
+            $coordinate = Coordinate::tryParse((string) $name);
+            $installed = $coordinate === null ? null : $this->installers->installedExtra($coordinate);
+
+            if ($installed === null) {
+                continue;
+            }
+
+            $listed = $this->catalog->listed($installed->coordinate());
+
+            if ($listed !== null && $listed->format() === $installed->format()) {
+                $extras[] = $listed;
+            } elseif (
+                $installed->format() === ExtraFormat::Legacy
+                || $this->installers->recognizes($installed->coordinate())
+            ) {
+                $extras[] = $installed;
+            }
+        }
+
+        return $extras;
     }
 
     protected function reportCatalogProblems(): void

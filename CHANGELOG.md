@@ -20,6 +20,9 @@ change needs a major version.
   the version and could downgrade a site. A pre-release no longer counts as the latest release.
 - Without `--use-version` nothing is moved to an older release, and a constraint such as `^1.0` is
   kept instead of being replaced by an exact version.
+- `extra:remove` and `extra:update` work on an installed extra no source answers for any more, such
+  as one from a private repository or an archived one. The bare `extra:update` and the remove list
+  no longer skip them.
 
 ## [1.7.1] - 2026-12-24
 

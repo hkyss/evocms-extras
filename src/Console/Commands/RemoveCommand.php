@@ -41,14 +41,8 @@ class RemoveCommand extends AbstractExtraCommand
     {
         $rows = [];
 
-        foreach ($this->spin('reading installed extras', fn () => $this->catalog->all()) as $extra) {
-            $state = $this->installers->stateOf($extra);
-
-            if (!$state->isInstalled()) {
-                continue;
-            }
-
-            $rows[] = $this->optionFor($extra, 'installed ' . $state->describe());
+        foreach ($this->spin('reading installed extras', fn () => $this->installedExtras()) as $extra) {
+            $rows[] = $this->optionFor($extra, 'installed ' . $this->installers->stateOf($extra)->describe());
         }
 
         if ($rows === []) {
