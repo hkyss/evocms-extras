@@ -319,7 +319,7 @@ const Module = class {
     }
 
     return install
-      ? '<small class="module__hint">Файлы, которые уже есть, сохраняются рядом с суффиксом <code>.old</code>.</small>'
+      ? '<small class="module__hint">Файлы, которые уже есть, копируются в <code>core/storage/extras/backups</code>.</small>'
       : '<small class="module__hint">Схема базы не откатывается: у формата нет обратных миграций.</small>';
   }
 

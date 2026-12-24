@@ -91,10 +91,9 @@ providers and assets.
 
 **Legacy extras** use the MODX Evolution Package format: an `assets/` tree copied into the site,
 plus an `install/` directory holding element descriptors and an optional `setup.data.sql`. Most of
-the ecosystem is here — [extras-evolution](https://github.com/extras-evolution) has around 130
-repositories and [evocms-community](https://github.com/evocms-community) another 30, none with a
-`composer.json`. Commerce and its payment plugins, PageBuilder, ClientSettings, Ditto, eForm,
-ajaxSearch, Shopkeeper and ManagerManager are all legacy.
+the ecosystem is here: [evocms-community](https://github.com/evocms-community) has around 30
+repositories, none with a `composer.json`. Commerce and its payment plugins, PageBuilder and
+ClientSettings are all legacy.
 
 The legacy format has no uninstall of its own, which is why this package keeps its own
 [install record](#removal).
@@ -185,7 +184,7 @@ php artisan extra:install evolution-cms-extras/tinymce5
 php artisan extra:install evolution-cms-extras/tinymce5 --use-version=5.7.1
 php artisan extra:install a/one b/two c/three
 php artisan extra:install --file=extras.txt --continue-on-error
-php artisan extra:install extras-evolution/Ditto --dry-run
+php artisan extra:install evocms-community/phpthumb --dry-run
 ```
 
 Called with no coordinate in a terminal it opens the catalog as a filterable list; see
@@ -327,11 +326,8 @@ An extra whose source turns out to hold no package at all — which only the dow
 left as it was too, and the run says so and carries on.
 
 `takeover.ignore` names rows to leave alone whatever the catalog answers with. `Updater` ships in
-it: `extras-evolution/Updater` publishes no tag, so a takeover would install its default branch
-over the release Evolution ships, and the element that arrives carries no version in its
-description — which is where Evolution's own `OutdatedExtrasCheck` reads one, so the manager warns
-on every page about a plugin this tool had just installed. Nothing was attempted for it, so it is a
-row fewer in the takeover rather than a takeover that failed.
+it: Evolution ships that plugin itself, and the catalog holds no release to put in its place. An
+ignored row is left out of the takeover and does not count as a failure.
 
 A stock Evolution CE 3.1 install, on PHP 8.2:
 
@@ -348,8 +344,7 @@ retire
 
 adopt
   set aside, and the same extra installed again through this tool
-  ├─ ● set plugin AboutEvoWidget aside and install evocms-community/AboutEvoWidget
-  └─ ● set plugin Updater aside and install extras-evolution/Updater
+  └─ ● set plugin AboutEvoWidget aside and install evocms-community/AboutEvoWidget
 
 skip
   left as it is
@@ -362,9 +357,10 @@ skip
 On PHP 8.3 the `CodeMirror` row moves out of `skip` and into `replace`: the plugin goes dark and
 `evolution-cms/ecodemirror` is installed in its place.
 
-The manager shows both copies afterwards. `Updater.old` is switched off and exactly as the site
-had it, down to the version in its description; `Updater` beside it is the one this tool installed
-and the one the site runs. `--restore` deletes the second and gives the first its name back.
+The manager shows both copies afterwards. `AboutEvoWidget.old` is switched off and exactly as the
+site had it, down to the version in its description; `AboutEvoWidget` beside it is the one this tool
+installed and the one the site runs. `--restore` deletes the second and gives the first its name
+back.
 
 One install that fails takes the whole takeover with it: what the run had already switched off
 comes back on, and the site is left as it was found.
@@ -414,15 +410,14 @@ Sources are configured in order, and the first one holding a coordinate wins:
 ```php
 'sources' => [
     ['driver' => 'snapshot',   'name' => 'Bundled snapshot'],
-    ['driver' => 'github-org', 'name' => 'Extras-Evolution', 'organization' => 'extras-evolution'],
     ['driver' => 'github-org', 'name' => 'EvoCMS Community', 'organization' => 'evocms-community'],
     ['driver' => 'packagist',  'name' => 'Packagist', 'types' => ['evolutioncms-plugin', /* … */]],
 ],
 ```
 
 `github-org` reads a personal account as readily as an organisation: GitHub answers 404 for
-`/orgs/<person>`, so the driver asks `/users/<person>` instead. What ships is the ecosystem's two
-organisations and nobody's own account — an author who publishes from theirs is a row a project
+`/orgs/<person>`, so the driver asks `/users/<person>` instead. What ships is the ecosystem's one
+organisation and nobody's own account — an author who publishes from theirs is a row a project
 adds for itself:
 
 ```php

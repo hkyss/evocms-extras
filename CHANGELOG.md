@@ -5,6 +5,25 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), version
 their options, the `Installer` interface, the catalog snapshot schema — is stable: a breaking
 change needs a major version.
 
+## [1.7.1] - 2026-12-24
+
+The `extras-evolution` organisation has no repositories on GitHub any more, and the catalog stops
+offering its packages.
+
+### Removed
+
+- The `extras-evolution` source from the shipped config and its ten packages from the bundled
+  snapshot. Installing any of them failed with "no archive found". `roilafx/packagenavigator`, gone
+  from both GitHub and Packagist, left the snapshot too. A published `config/extras.php` keeps its
+  own list: delete the `Extras-Evolution` entry there.
+
+### Fixed
+
+- An organisation with no public repositories is reported as empty. The message used to blame the
+  hourly limit on anonymous requests.
+- The module names the folder where a legacy install keeps the files it overwrites,
+  `core/storage/extras/backups`. It still mentioned the `.old` suffix that 1.7.0 dropped.
+
 ## [1.7.0] - 2026-11-19
 
 The takeover no longer pairs a site row with a package found by name on Packagist, and a legacy
@@ -458,6 +477,7 @@ First release. Targets Evolution CMS CE 3.1.x.
 - Schema applied by a legacy extra is not rolled back on removal.
 
 [Unreleased]: https://github.com/hkyss/evocms-extras/compare/v1.7.0...HEAD
+[1.7.1]: https://github.com/hkyss/evocms-extras/compare/v1.7.0...v1.7.1
 [1.7.0]: https://github.com/hkyss/evocms-extras/compare/v1.6.3...v1.7.0
 [1.6.0]: https://github.com/hkyss/evocms-extras/compare/v1.5.1...v1.6.0
 [1.5.1]: https://github.com/hkyss/evocms-extras/compare/v1.5.0...v1.5.1

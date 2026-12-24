@@ -112,9 +112,15 @@ class GitHubOrgSource implements CuratedSource
             'github-org-' . strtolower($this->organization),
             fn (): ?array => $this->walk(self::API . '/orgs/' . $this->organization . '/repos')
                 ?? $this->walk(self::API . '/users/' . $this->organization . '/repos')
-        ) ?? [];
+        );
 
         if ($cached === []) {
+            $this->unavailable = "GitHub has no public repositories under '{$this->organization}'";
+
+            return [];
+        }
+
+        if ($cached === null) {
             $this->unavailable = $this->http->hasGithubToken()
                 ? "GitHub returned nothing for '{$this->organization}'"
                 : "GitHub returned nothing for '{$this->organization}'; "
