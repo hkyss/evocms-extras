@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), version
 their options, the `Installer` interface, the catalog snapshot schema — is stable: a breaking
 change needs a major version.
 
-## [1.8.0] - 2026-12-24
+## [1.8.0] - 2026-12-26
 
 ### Changed
 
