@@ -65,7 +65,7 @@ opens the site the package declares, where it declares one.
 
 Install and removal both show the plan before anything is written — the same plan `--dry-run`
 prints, down to the files a removal will leave alone because you edited them. Only then is there a
-button. An extra with more than one published version gets a picker, and one that has never been
+button. An extra with more than one published version gets a picker, and a legacy extra that has never been
 verified against Evo 3 needs a tick to go ahead, the way `--force` works on the console. A
 platform requirement this installation does not meet has no tick: Composer would refuse for the
 same reason.
@@ -195,7 +195,7 @@ Called with no coordinate in a terminal it opens the catalog as a filterable lis
 Pass as many coordinates as you like; there is no separate batch command. `--file` reads one per
 line and treats `#` as a comment.
 
-`--force` proceeds past an objection such as an extra that has never been verified on Evo 3. It
+`--force` proceeds past an objection such as a legacy extra that has never been verified on Evo 3. It
 does not cover a platform requirement — a `php` constraint the installation does not meet, or a
 missing extension. Those are checked before the manifest is touched, and Composer would refuse
 for the same reason anyway. `--ignore-platform-reqs` is the way past those, for when the catalog
@@ -229,6 +229,9 @@ runs.
 php artisan extra:remove evolution-cms-extras/tinymce5
 php artisan extra:remove a/one b/two --continue-on-error
 ```
+
+A Composer extra that another installed package still requires is not removed: the command fails,
+names the packages that require it and leaves the site as it was.
 
 ### `extra:takeover`
 
@@ -284,14 +287,16 @@ install turns into a diff of thousands of files in your working tree.
 
 Most legacy extras were written for MODX Evolution 1.x. Ditto was last touched in 2021,
 ManagerManager in 2019. The format has no field for declaring compatibility with Evo 3, so every
-entry carries a status set by hand:
+entry carries a status. Only the bundled snapshot holds statuses set by hand; an extra found on
+GitHub or Packagist is `unknown`:
 
 - `verified` — installed and checked on Evolution CMS 3
 - `unknown` — never checked, which is the default for legacy extras
 - `incompatible` — known to break
 
-`extra:list` shows all of them. `extra:install` refuses `unknown` and `incompatible` unless you
-pass `--force`.
+`extra:list` shows all of them. `extra:install` refuses a legacy extra that is `unknown` or
+`incompatible` unless you pass `--force`. For a Composer extra the status is shown and nothing is
+refused.
 
 ## Taking the legacy manager over
 

@@ -106,6 +106,27 @@ class ComposerRemovalTest extends TestCase
         $this->assertDirectoryExists($paths->base() . 'assets/plugins');
     }
 
+    public function testAPackageAnotherOneStillRequiresKeepsItsProviderAndFiles(): void
+    {
+        [$installer, , $paths, $plan] = $this->removal(0);
+        $this->tree?->put('core/vendor/composer/installed.json', (string) json_encode(['packages' => [
+            ['name' => 'vendor/package', 'version' => '1.0.0'],
+            ['name' => 'vendor/dependant', 'version' => '2.0.0', 'require' => ['Vendor/Package' => '^1.0']],
+            ['name' => 'vendor/unrelated', 'version' => '1.0.0', 'require' => ['php' => '^8.1']],
+        ]]));
+        $manifest = (string) file_get_contents($paths->customManifest());
+
+        $outcome = $installer->apply($plan);
+
+        $this->assertFalse($outcome->isSuccessful());
+        $this->assertStringContainsString('vendor/dependant', $outcome->message());
+        $this->assertStringNotContainsString('vendor/unrelated', $outcome->message());
+        $this->assertFileExists($paths->providersDir() . 'DemoServiceProvider.php');
+        $this->assertFileDoesNotExist($paths->compiledProviders());
+        $this->assertFileExists($paths->base() . 'assets/plugins/demo/demo.js');
+        $this->assertSame($manifest, file_get_contents($paths->customManifest()));
+    }
+
     /** @return array{0: ComposerInstaller, 1: RecordingRunner, 2: Paths, 3: InstallPlan} */
     private function removal(int $exitCode): array
     {

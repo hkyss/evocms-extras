@@ -273,6 +273,29 @@ class TakeoverPlannerTest extends TestCase
         self::assertStringContainsString('extras-evolution/Ditto is installed', $steps[0]->summary());
     }
 
+    public function testEveryRowOfAnInstalledExtraIsSwitchedOff(): void
+    {
+        $snippet = new SiteElement(ElementType::Snippet, 2, 'Ditto', '2.1');
+        $plugin = new SiteElement(ElementType::Plugin, 3, 'Ditto', '2.1');
+
+        $steps = $this->planner(
+            new FakeSiteElements([$snippet, $plugin]),
+            installed: ['extras-evolution/Ditto' => InstalledState::present('2.1')]
+        )->plan()->of(TakeoverAction::Retire);
+
+        self::assertSame([[$plugin], [$snippet]], array_map(static fn ($step) => $step->disabled(), $steps));
+    }
+
+    public function testEveryRowOfAReplacementThatCannotBeInstalledIsListed(): void
+    {
+        $snippet = new SiteElement(ElementType::Snippet, 2, 'efuture', '1.0');
+        $plugin = new SiteElement(ElementType::Plugin, 8, 'efuture', '1.0');
+
+        $steps = $this->planner(new FakeSiteElements([$snippet, $plugin]))->plan()->of(TakeoverAction::Skip);
+
+        self::assertSame([[$plugin], [$snippet]], array_map(static fn ($step) => $step->elements(), $steps));
+    }
+
     public function testNothingTheCatalogCannotNameIsEverSwitchedOff(): void
     {
         $site = new FakeSiteElements(

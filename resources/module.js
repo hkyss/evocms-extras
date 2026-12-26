@@ -78,7 +78,7 @@ const Module = class {
   }
 
   installedRow(extra) {
-    return `<tr data-extra="${this.text(extra.coordinate)}">
+    return `<tr data-extra="${this.attr(extra.coordinate)}">
         <td>${this.packageCell(extra)}</td>
         <td>${this.formatBadge(extra)}</td>
         <td>
@@ -146,7 +146,7 @@ const Module = class {
   }
 
   catalogRow(extra) {
-    return `<tr data-extra="${this.text(extra.coordinate)}">
+    return `<tr data-extra="${this.attr(extra.coordinate)}">
         <td>${this.packageCell(extra)}</td>
         <td>${this.formatBadge(extra)}</td>
         <td>${this.text(extra.latest || '—')}</td>
@@ -331,7 +331,7 @@ const Module = class {
     }
 
     const options = versions
-      .map((version) => `<option value="${this.text(version)}"${version === plan.to ? ' selected' : ''}>${this.text(version)}</option>`)
+      .map((version) => `<option value="${this.attr(version)}"${version === plan.to ? ' selected' : ''}>${this.text(version)}</option>`)
       .join('');
 
     return `<div class="module__plan-version">

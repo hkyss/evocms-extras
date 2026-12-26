@@ -5,6 +5,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), version
 their options, the `Installer` interface, the catalog snapshot schema — is stable: a breaking
 change needs a major version.
 
+## [1.8.2] - 2026-12-27
+
+Fixes to the installer's edge cases.
+
+### Fixed
+
+- The interactive `extra:list` reads the current releases of the extra you pick, as the other commands do.
+- A `core/custom/composer.json` that is not valid JSON is left as it is. The command stops until you fix the file.
+- Removing a Composer extra that another package requires now fails, names that package and keeps the files and providers.
+- A Composer extra that only Packagist lists, or that no source lists, is shown as `unknown` instead of `verified`. Installing it needs no `--force`, as before. `--verified` no longer lists it.
+- The version picker in the module keeps a version name with quotes whole.
+- `extra:takeover` handles every row of an extra that is already installed or cannot be installed, not only the first.
+
 ## [1.8.1] - 2026-12-26
 
 ### Fixed

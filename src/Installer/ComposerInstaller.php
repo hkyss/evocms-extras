@@ -30,6 +30,7 @@ class ComposerInstaller implements Installer, EnumeratesInstalled, RecognizesExt
     public function plan(Extra $extra, Intent $intent, string $version = ''): InstallPlan
     {
         $coordinate = (string) $extra->coordinate();
+        $this->manifest->read();
         $state = $this->installedState($extra);
 
         if ($intent === Intent::Remove) {
@@ -315,6 +316,10 @@ class ComposerInstaller implements Installer, EnumeratesInstalled, RecognizesExt
             );
         }
 
+        if ($this->installedPackage($coordinate) !== null) {
+            return $this->keepRequiredPackage($coordinate, $snapshot, $providers, $lock, $result);
+        }
+
         $notes = [];
         $deleted = count($providers);
         $pruned = 0;
@@ -353,6 +358,54 @@ class ComposerInstaller implements Installer, EnumeratesInstalled, RecognizesExt
         );
     }
 
+    /** @param array<string,string> $providers */
+    private function keepRequiredPackage(
+        string $coordinate,
+        ?string $snapshot,
+        array $providers,
+        ?string $lock,
+        ComposerResult $result
+    ): Outcome {
+        $dependants = $this->dependants($coordinate);
+
+        $this->manifest->restore($snapshot);
+        $this->registerProviders($providers);
+
+        return Outcome::failure(
+            sprintf(
+                '%s was not removed: %s; %s has been rolled back and nothing was deleted',
+                $coordinate,
+                $dependants === []
+                    ? 'Composer kept it installed'
+                    : 'it is still required by ' . implode(', ', $dependants),
+                $this->relative($this->manifest->path())
+            ),
+            $this->restoreLock($lock),
+            $result->tail()
+        );
+    }
+
+    /** @return list<string> */
+    private function dependants(string $coordinate): array
+    {
+        $rootFile = $this->paths->core() . 'composer.json';
+        $packages = [
+            ['name' => $this->relative($rootFile)] + $this->decodeFile($rootFile),
+            ...$this->installedPackages(),
+        ];
+        $dependants = [];
+
+        foreach ($packages as $package) {
+            $required = array_change_key_case((array) ($package['require'] ?? []));
+
+            if (isset($required[strtolower($coordinate)])) {
+                $dependants[] = (string) ($package['name'] ?? '');
+            }
+        }
+
+        return $dependants;
+    }
+
     /**
      * Taken out now and returned by path so a Composer run that fails can put them back; the
      * compiled list goes with them, because it is what the next boot reads.
@@ -385,6 +438,10 @@ class ComposerInstaller implements Installer, EnumeratesInstalled, RecognizesExt
         foreach ($providers as $path => $contents) {
             @file_put_contents($path, $contents);
         }
+
+        if ($providers !== []) {
+            @unlink($this->paths->compiledProviders());
+        }
     }
 
     private function constraint(Extra $extra, string $version): string
@@ -404,8 +461,40 @@ class ComposerInstaller implements Installer, EnumeratesInstalled, RecognizesExt
     /** @return array<string,mixed> */
     private function packageComposer(string $coordinate): array
     {
-        $file = $this->paths->packageDir($coordinate) . 'composer.json';
+        return $this->decodeFile($this->paths->packageDir($coordinate) . 'composer.json');
+    }
 
+    private function installedVersion(string $coordinate): ?string
+    {
+        $version = (string) ($this->installedPackage($coordinate)['version'] ?? '');
+
+        return $version !== '' ? $version : null;
+    }
+
+    /** @return array<string,mixed>|null */
+    private function installedPackage(string $coordinate): ?array
+    {
+        foreach ($this->installedPackages() as $package) {
+            if (strcasecmp((string) ($package['name'] ?? ''), $coordinate) === 0) {
+                return $package;
+            }
+        }
+
+        return null;
+    }
+
+    /** @return list<array<string,mixed>> */
+    private function installedPackages(): array
+    {
+        $decoded = $this->decodeFile($this->paths->installedJson());
+        $packages = $decoded['packages'] ?? $decoded;
+
+        return is_array($packages) ? array_values(array_filter($packages, 'is_array')) : [];
+    }
+
+    /** @return array<string,mixed> */
+    private function decodeFile(string $file): array
+    {
         if (!is_file($file)) {
             return [];
         }
@@ -413,36 +502,6 @@ class ComposerInstaller implements Installer, EnumeratesInstalled, RecognizesExt
         $decoded = json_decode((string) @file_get_contents($file), true);
 
         return is_array($decoded) ? $decoded : [];
-    }
-
-    private function installedVersion(string $coordinate): ?string
-    {
-        $file = $this->paths->installedJson();
-
-        if (!is_file($file)) {
-            return null;
-        }
-
-        $decoded = json_decode((string) @file_get_contents($file), true);
-        $packages = $decoded['packages'] ?? $decoded ?? [];
-
-        if (!is_array($packages)) {
-            return null;
-        }
-
-        foreach ($packages as $package) {
-            if (!is_array($package)) {
-                continue;
-            }
-
-            if (strcasecmp((string) ($package['name'] ?? ''), $coordinate) === 0) {
-                $version = (string) ($package['version'] ?? '');
-
-                return $version !== '' ? $version : null;
-            }
-        }
-
-        return null;
     }
 
     private function lockPath(): string

@@ -138,7 +138,7 @@ class PackagistSource implements CatalogSource
             $latestStable,
             $versions,
             '',
-            CompatibilityStatus::Verified,
+            CompatibilityStatus::Unknown,
             $this->name,
             (string) ($newest['homepage'] ?? ''),
             WebUrl::from($newest['source']['url'] ?? null),
