@@ -31,15 +31,15 @@ class ComposerManifest
             return $this->skeleton();
         }
 
-        $decoded = json_decode((string) @file_get_contents($this->path), true);
-
-        return is_array($decoded) ? $decoded : $this->skeleton();
+        return $this->decode() ?? throw new ExtrasException(
+            "'{$this->path}' is not valid JSON; fix it by hand, nothing is written over it"
+        );
     }
 
     /** @return array<string,string> */
     public function requirements(): array
     {
-        $require = $this->read()['require'] ?? [];
+        $require = $this->decode()['require'] ?? [];
 
         return is_array($require) ? $require : [];
     }
@@ -104,6 +104,18 @@ class ComposerManifest
         }
 
         @file_put_contents($this->path, $snapshot);
+    }
+
+    /** @return array<string,mixed>|null */
+    private function decode(): ?array
+    {
+        if (!$this->exists()) {
+            return null;
+        }
+
+        $decoded = json_decode((string) @file_get_contents($this->path), true);
+
+        return is_array($decoded) ? $decoded : null;
     }
 
     /** @param array<string,mixed> $data */
