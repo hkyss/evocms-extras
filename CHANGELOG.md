@@ -5,6 +5,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), version
 their options, the `Installer` interface, the catalog snapshot schema — is stable: a breaking
 change needs a major version.
 
+## [1.8.1] - 2026-12-26
+
+### Fixed
+
+- The manager remembers the last open tab by the name of its pane, and several modules shared one name.
+  After a later tab of another module this one opened blank until you clicked a tab.
+  The pane has a name of its own now.
+
 ## [1.8.0] - 2026-12-26
 
 ### Changed

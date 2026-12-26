@@ -45,9 +45,9 @@
 <div class="sectionBody">
     <div id="moduleStatus" hidden></div>
 
-    <div class="tab-pane" id="documentPane">
+    <div class="tab-pane" id="extrasPane">
         <script type="text/javascript">
-          var tpSettings = new WebFXTabPane(document.getElementById("documentPane"), true);
+          var tpSettings = new WebFXTabPane(document.getElementById("extrasPane"), true);
         </script>
 
         <div class="tab-page" id="tabInstalled">
