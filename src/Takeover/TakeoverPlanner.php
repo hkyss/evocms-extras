@@ -86,7 +86,7 @@ class TakeoverPlanner
         ksort($candidates);
 
         foreach ($candidates as $candidate) {
-            $steps[] = $this->step($candidate['extra'], $candidate['elements']);
+            array_push($steps, ...$this->steps($candidate['extra'], $candidate['elements']));
         }
 
         return new TakeoverPlan(array_merge($steps, $skipped));
@@ -144,13 +144,18 @@ class TakeoverPlanner
             : null;
     }
 
-    /** @param list<SiteElement> $elements */
-    private function step(Extra $extra, array $elements): TakeoverStep
+    /**
+     * @param list<SiteElement> $elements
+     * @return list<TakeoverStep>
+     */
+    private function steps(Extra $extra, array $elements): array
     {
         if ($this->installers->stateOf($extra)->isInstalled()) {
-            return TakeoverStep::retire(
-                $elements[0],
-                sprintf('%s is installed and does its job', $extra->coordinate())
+            $reason = sprintf('%s is installed and does its job', $extra->coordinate());
+
+            return array_map(
+                static fn (SiteElement $element) => TakeoverStep::retire($element, $reason),
+                $elements
             );
         }
 
@@ -158,12 +163,12 @@ class TakeoverPlanner
         $unmet = $this->unmet($extra);
 
         if ($unmet !== null) {
-            return TakeoverStep::skip($elements[0], $unmet);
+            return array_map(static fn (SiteElement $element) => TakeoverStep::skip($element, $unmet), $elements);
         }
 
-        return $extra->format() === ExtraFormat::Legacy
+        return [$extra->format() === ExtraFormat::Legacy
             ? TakeoverStep::adopt($extra, $elements, $this->versionOn($extra, $elements))
-            : TakeoverStep::replace($extra, $elements);
+            : TakeoverStep::replace($extra, $elements)];
     }
 
     /**
