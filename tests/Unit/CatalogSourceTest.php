@@ -9,7 +9,10 @@ use GuzzleHttp\Psr7\Response;
 use hkyss\Extras\Catalog\CatalogCache;
 use hkyss\Extras\Catalog\GitHubOrgSource;
 use hkyss\Extras\Catalog\PackagistSource;
+use hkyss\Extras\Domain\CompatibilityStatus;
 use hkyss\Extras\Domain\Coordinate;
+use hkyss\Extras\Domain\Extra;
+use hkyss\Extras\Domain\ExtraFormat;
 use hkyss\Extras\Support\Http;
 use hkyss\Extras\Support\Paths;
 use PHPUnit\Framework\TestCase;
@@ -51,6 +54,22 @@ class CatalogSourceTest extends TestCase
         self::assertNotNull($extra);
         self::assertSame('https://github.com/acme/thing', $extra->repository());
         self::assertSame('https://acme.test', $extra->homepage());
+    }
+
+    public function testNobodyHasCheckedAPackageFoundOnPackagist(): void
+    {
+        $http = $this->http(['packages' => ['acme/thing' => [['name' => 'acme/thing', 'version' => '1.0.0']]]]);
+
+        $extra = (new PackagistSource($http, $this->cache(), []))->find(Coordinate::parse('acme/thing'));
+
+        self::assertSame(CompatibilityStatus::Unknown, $extra?->compatibility());
+    }
+
+    public function testAComposerExtraNoCatalogVouchesForIsNotVerified(): void
+    {
+        $extra = new Extra(Coordinate::parse('acme/thing'), ExtraFormat::Composer);
+
+        self::assertSame(CompatibilityStatus::Unknown, $extra->compatibility());
     }
 
     public function testGitHubKeepsTheRepositoryApartFromTheSiteItPointsAt(): void

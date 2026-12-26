@@ -49,7 +49,7 @@ final class Extra
             static fn (string $v) => $v !== ''
         )));
         $this->defaultBranch = $defaultBranch;
-        $this->compatibility = $compatibility ?? CompatibilityStatus::forFormat($format);
+        $this->compatibility = $compatibility ?? CompatibilityStatus::Unknown;
         $this->sourceName = $sourceName;
         $this->homepage = WebUrl::from($homepage);
         $this->repository = $repository;

@@ -13,11 +13,6 @@ enum CompatibilityStatus: string
         return self::tryFrom((string) $value) ?? self::Unknown;
     }
 
-    public static function forFormat(ExtraFormat $format): self
-    {
-        return $format === ExtraFormat::Composer ? self::Verified : self::Unknown;
-    }
-
     public function label(): string
     {
         return $this->value;
