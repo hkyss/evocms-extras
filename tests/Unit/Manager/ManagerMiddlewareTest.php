@@ -56,10 +56,10 @@ class ManagerMiddlewareTest extends TestCase
         $guarded = [];
 
         foreach ($router->getRoutes()->getRoutes() as $route) {
-            self::assertContains(ManagerMiddleware::class, $route->gatherMiddleware());
+            self::assertContains(ManagerMiddleware::class, $route->middleware());
             $guarded[$route->methods()[0] . ' ' . $route->uri()] = in_array(
                 InstallerMiddleware::class,
-                $route->gatherMiddleware(),
+                $route->middleware(),
                 true
             );
         }
