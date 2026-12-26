@@ -73,13 +73,24 @@ class Catalog
         return $merged;
     }
 
-    /** Falls back to per-source lookup so a coordinate missing from the snapshot still resolves. */
-    public function find(Coordinate $coordinate): ?Extra
+    public function listed(Coordinate $coordinate): ?Extra
     {
         foreach ($this->all() as $extra) {
             if ($extra->coordinate()->equals($coordinate)) {
                 return $extra;
             }
+        }
+
+        return null;
+    }
+
+    /** Falls back to per-source lookup so a coordinate missing from the snapshot still resolves. */
+    public function find(Coordinate $coordinate): ?Extra
+    {
+        $listed = $this->listed($coordinate);
+
+        if ($listed !== null) {
+            return $listed;
         }
 
         foreach ($this->sources as $source) {
@@ -91,6 +102,42 @@ class Catalog
         }
 
         return null;
+    }
+
+    /** The curated listing may be months old, so releases are read from where Composer will get them. */
+    public function current(Extra $extra): Extra
+    {
+        if ($extra->format() !== ExtraFormat::Composer) {
+            return $extra;
+        }
+
+        foreach ($this->sources as $source) {
+            if ($source instanceof SnapshotSource) {
+                continue;
+            }
+
+            $live = $source->find($extra->coordinate());
+
+            if ($live !== null && $live->format() === ExtraFormat::Composer && $live->latestVersion() !== '') {
+                return $extra->withReleases($live->latestVersion(), $live->versions(), $live->requires());
+            }
+        }
+
+        return $extra;
+    }
+
+    /** @return list<string> */
+    public function tags(Coordinate $coordinate): array
+    {
+        foreach ($this->sources as $source) {
+            $tags = $source instanceof TaggedSource ? $source->tagsOf($coordinate) : [];
+
+            if ($tags !== []) {
+                return $tags;
+            }
+        }
+
+        return [];
     }
 
     /** @return list<Extra> */

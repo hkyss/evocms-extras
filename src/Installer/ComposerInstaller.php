@@ -5,10 +5,11 @@ namespace hkyss\Extras\Installer;
 use hkyss\Extras\Domain\Extra;
 use hkyss\Extras\Domain\ExtraFormat;
 use hkyss\Extras\Domain\InstalledState;
+use hkyss\Extras\Domain\Version;
 use hkyss\Extras\Support\Paths;
 use hkyss\Extras\Support\PublishedAssets;
 
-class ComposerInstaller implements Installer, EnumeratesInstalled
+class ComposerInstaller implements Installer, EnumeratesInstalled, RecognizesExtras
 {
     private Paths $paths;
     private ComposerManifest $manifest;
@@ -35,7 +36,9 @@ class ComposerInstaller implements Installer, EnumeratesInstalled
             return $this->planRemoval($extra, $state);
         }
 
-        $constraint = $this->constraint($extra, $version);
+        $unrequested = !Version::isRequested($version) && $state->isInstalled();
+        $keepsConstraint = $unrequested && (!Version::isNumbered($state->constraint()) || !self::hasReleases($extra));
+        $constraint = $keepsConstraint ? $state->constraint() : $this->constraint($extra, $version);
 
         $plan = new InstallPlan(
             $extra->coordinate(),
@@ -51,7 +54,20 @@ class ComposerInstaller implements Installer, EnumeratesInstalled
             return $plan;
         }
 
-        if ($state->isInstalled() && $state->constraint() === $constraint && $intent === Intent::Install) {
+        if ($unrequested && Version::isNewer($state->version(), $constraint)) {
+            $plan->warn(sprintf(
+                "'%s' %s is newer than %s, the latest release known; pass --use-version to go back",
+                $coordinate,
+                $state->version(),
+                $constraint
+            ));
+
+            return $plan;
+        }
+
+        if ($keepsConstraint) {
+            $plan->warn("'{$coordinate}' stays required as '{$constraint}'; pass --use-version to change that");
+        } elseif ($state->isInstalled() && $state->constraint() === $constraint && $intent === Intent::Install) {
             $plan->warn("'{$coordinate}' is already required as '{$constraint}'");
         }
 
@@ -65,11 +81,13 @@ class ComposerInstaller implements Installer, EnumeratesInstalled
             $plan->forbid("'{$coordinate}' needs the {$extension} extension, which this PHP does not load");
         }
 
-        $plan->step(
-            StepKind::ManifestRequire,
-            "require {$coordinate}:{$constraint} in " . $this->relative($this->manifest->path()),
-            ['coordinate' => $coordinate, 'constraint' => $constraint]
-        );
+        if (!$keepsConstraint) {
+            $plan->step(
+                StepKind::ManifestRequire,
+                "require {$coordinate}:{$constraint} in " . $this->relative($this->manifest->path()),
+                ['coordinate' => $coordinate, 'constraint' => $constraint]
+            );
+        }
 
         $this->planComposerRun($plan, $coordinate);
 
@@ -101,6 +119,11 @@ class ComposerInstaller implements Installer, EnumeratesInstalled
         }
 
         return $installed;
+    }
+
+    public function recognizes(string $coordinate): bool
+    {
+        return str_starts_with((string) ($this->packageComposer($coordinate)['type'] ?? ''), 'evolutioncms-');
     }
 
     public function installedState(Extra $extra): InstalledState
@@ -232,6 +255,7 @@ class ComposerInstaller implements Installer, EnumeratesInstalled
     {
         $coordinate = (string) $plan->coordinate();
         $snapshot = $this->manifest->snapshot();
+        $lock = $this->lock();
 
         foreach ($plan->stepsOf(StepKind::ManifestRequire) as $step) {
             $this->manifest->require((string) $step->get('coordinate'), (string) $step->get('constraint'));
@@ -248,7 +272,7 @@ class ComposerInstaller implements Installer, EnumeratesInstalled
                     $result->exitCode(),
                     $this->relative($this->manifest->path())
                 ),
-                ComposerDiagnosis::explain($result->tail()),
+                [...ComposerDiagnosis::explain($result->tail()), ...$this->restoreLock($lock)],
                 $result->tail()
             );
         }
@@ -264,6 +288,7 @@ class ComposerInstaller implements Installer, EnumeratesInstalled
     {
         $coordinate = (string) $plan->coordinate();
         $snapshot = $this->manifest->snapshot();
+        $lock = $this->lock();
 
         // Before Composer rather than after: its post-autoload hook is package:discover, which
         // boots the CMS off the compiled provider list, and a provider file still naming the
@@ -285,7 +310,7 @@ class ComposerInstaller implements Installer, EnumeratesInstalled
                     $result->exitCode(),
                     $this->relative($this->manifest->path())
                 ),
-                ComposerDiagnosis::explain($result->tail()),
+                [...ComposerDiagnosis::explain($result->tail()), ...$this->restoreLock($lock)],
                 $result->tail()
             );
         }
@@ -364,15 +389,16 @@ class ComposerInstaller implements Installer, EnumeratesInstalled
 
     private function constraint(Extra $extra, string $version): string
     {
-        $version = trim($version);
-
-        if ($version === '' || strtolower($version) === 'latest') {
-            $default = $extra->defaultVersion();
-
-            return $default !== '' ? $default : '*';
+        if (Version::isRequested($version)) {
+            return trim($version);
         }
 
-        return $version;
+        return self::hasReleases($extra) ? $extra->defaultVersion() : '*';
+    }
+
+    private static function hasReleases(Extra $extra): bool
+    {
+        return $extra->latestVersion() !== '' || $extra->versions() !== [];
     }
 
     /** @return array<string,mixed> */
@@ -417,6 +443,54 @@ class ComposerInstaller implements Installer, EnumeratesInstalled
         }
 
         return null;
+    }
+
+    private function lockPath(): string
+    {
+        return $this->paths->core() . 'composer.lock';
+    }
+
+    private function lock(): ?string
+    {
+        $path = $this->lockPath();
+
+        return is_file($path) ? (string) @file_get_contents($path) : null;
+    }
+
+    /**
+     * Composer writes the lock before it downloads, so a run that failed can leave the change in
+     * it, and the next install would bring back what was rolled back.
+     *
+     * @return list<string>
+     */
+    private function restoreLock(?string $previous): array
+    {
+        $path = $this->lockPath();
+        $lock = $this->relative($path);
+
+        if ($this->lock() === $previous) {
+            return [];
+        }
+
+        if ($previous === null) {
+            @unlink($path);
+
+            return [sprintf('%s was not there before and has been deleted', $lock)];
+        }
+
+        if (@file_put_contents($path, $previous) === false) {
+            return [sprintf('%s could not be restored and still holds the change', $lock)];
+        }
+
+        if ($this->runner->installFromLock()->isSuccessful()) {
+            return [sprintf('%s and the vendor directory have been restored', $lock)];
+        }
+
+        return [sprintf(
+            '%s has been restored, but composer install failed and the vendor directory does not match it; '
+            . 'run composer install in core/',
+            $lock
+        )];
     }
 
     private function relative(string $path): string

@@ -5,6 +5,7 @@ namespace hkyss\Extras\Tests\Unit\Takeover;
 use hkyss\Extras\Catalog\Catalog;
 use hkyss\Extras\Catalog\CatalogSource;
 use hkyss\Extras\Catalog\CuratedSource;
+use hkyss\Extras\Catalog\TaggedSource;
 use hkyss\Extras\Domain\Coordinate;
 use hkyss\Extras\Domain\Extra;
 use hkyss\Extras\Domain\ExtraFormat;
@@ -40,6 +41,34 @@ class KnownRecords extends InstallRecordStore
     public function all(): array
     {
         return $this->records;
+    }
+}
+
+class TagsOnlySource implements CuratedSource, TaggedSource
+{
+    public function name(): string
+    {
+        return 'tagged';
+    }
+
+    public function all(): array
+    {
+        return [new Extra(Coordinate::parse('vendor/untagged'), ExtraFormat::Legacy, defaultBranch: 'main')];
+    }
+
+    public function find(Coordinate $coordinate): ?Extra
+    {
+        return null;
+    }
+
+    public function unavailableReason(): ?string
+    {
+        return null;
+    }
+
+    public function tagsOf(Coordinate $coordinate): array
+    {
+        return ['v1.5', 'v1.4'];
     }
 }
 
@@ -110,6 +139,26 @@ class TakeoverPlannerTest extends TestCase
             ->of(TakeoverAction::Adopt);
 
         self::assertSame('', $steps[0]->version());
+    }
+
+    public function testAVersionKnownOnlyFromTheTagsIsPinned(): void
+    {
+        $steps = $this->planner(
+            new FakeSiteElements([new SiteElement(ElementType::Snippet, 2, 'untagged', '1.4')]),
+            sources: [new TagsOnlySource()]
+        )->plan()->of(TakeoverAction::Adopt);
+
+        self::assertSame('v1.4', $steps[0]->version());
+    }
+
+    public function testAnotherVersionThanTheSiteRunsIsSaid(): void
+    {
+        $steps = $this->planner(
+            new FakeSiteElements([new SiteElement(ElementType::Snippet, 2, 'untagged', '0.9')]),
+            sources: [new TagsOnlySource()]
+        )->plan()->of(TakeoverAction::Adopt);
+
+        self::assertStringContainsString('at main, while the site runs 0.9', $steps[0]->summary());
     }
 
     public function testAnElementNoPackageWroteIsLeftAlone(): void

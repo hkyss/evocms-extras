@@ -62,6 +62,34 @@ class LegacyInstallerTest extends TestCase
         $this->site->remove();
     }
 
+    public function testARemovalThatCannotDeleteAFileKeepsItsRecord(): void
+    {
+        $this->http->serve([
+            'assets/snippets/extra/extra.php' => 'extra',
+            'assets/plugins/extra/plugin.php' => 'plugin',
+        ]);
+        $this->install('1.0');
+        chmod($this->site->path('assets/snippets/extra'), 0555);
+
+        $outcome = $this->installer->apply($this->installer->plan($this->extra, Intent::Remove));
+        chmod($this->site->path('assets/snippets/extra'), 0755);
+
+        self::assertFalse($outcome->isSuccessful());
+        self::assertSame(['assets/snippets/extra/extra.php'], array_keys($this->record()->fileList()));
+
+        $this->remove();
+
+        self::assertFileDoesNotExist($this->site->path('assets/snippets/extra/extra.php'));
+    }
+
+    public function testAnUpdateOfAnExtraThatIsNotInstalledInstallsNothing(): void
+    {
+        $plan = $this->installer->plan($this->extra, Intent::Update);
+
+        self::assertTrue($plan->isEmpty());
+        self::assertNotSame([], $plan->blockers());
+    }
+
     public function testAFileTheSiteAlreadyHadIsLeftByTheRemoval(): void
     {
         $this->site->put('assets/lib/Shared.php', 'shared');

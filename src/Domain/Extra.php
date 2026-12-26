@@ -100,6 +100,13 @@ final class Extra
         return $this->defaultBranch !== '' ? $this->defaultBranch : 'master';
     }
 
+    public function offers(string $version): bool
+    {
+        return $version === ''
+            || $version === $this->defaultVersion()
+            || in_array($version, $this->versions, true);
+    }
+
     public function latestVersion(): string
     {
         return $this->latestVersion;
@@ -168,6 +175,20 @@ final class Extra
     {
         $clone = clone $this;
         $clone->sourceName = $sourceName;
+
+        return $clone;
+    }
+
+    /**
+     * @param list<string>         $versions
+     * @param array<string,string> $requires
+     */
+    public function withReleases(string $latestVersion, array $versions, array $requires): self
+    {
+        $clone = clone $this;
+        $clone->latestVersion = $latestVersion;
+        $clone->versions = $versions;
+        $clone->requires = $requires;
 
         return $clone;
     }

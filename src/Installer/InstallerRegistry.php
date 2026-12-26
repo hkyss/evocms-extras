@@ -2,6 +2,7 @@
 
 namespace hkyss\Extras\Installer;
 
+use hkyss\Extras\Domain\Coordinate;
 use hkyss\Extras\Domain\Extra;
 use hkyss\Extras\Domain\ExtraFormat;
 use hkyss\Extras\Domain\InstalledState;
@@ -58,6 +59,33 @@ class InstallerRegistry
         ksort($installed);
 
         return $installed;
+    }
+
+    /** What the site records about an installed extra, with no catalog to ask. */
+    public function installedExtra(Coordinate $coordinate): ?Extra
+    {
+        foreach ($this->installed() as $installed => $entry) {
+            $known = Coordinate::tryParse((string) $installed);
+
+            if ($known !== null && $known->equals($coordinate)) {
+                $branch = $entry['format'] === ExtraFormat::Legacy ? $entry['state']->version() : '';
+
+                return new Extra($known, $entry['format'], defaultBranch: $branch);
+            }
+        }
+
+        return null;
+    }
+
+    public function recognizes(Coordinate $coordinate): bool
+    {
+        foreach ($this->installers as $installer) {
+            if ($installer instanceof RecognizesExtras && $installer->recognizes((string) $coordinate)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public function stateOf(Extra $extra): InstalledState

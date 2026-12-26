@@ -9,7 +9,7 @@ use hkyss\Extras\Domain\ExtraFormat;
 use hkyss\Extras\Domain\WebUrl;
 use hkyss\Extras\Support\Http;
 
-class GitHubOrgSource implements CuratedSource
+class GitHubOrgSource implements CuratedSource, TaggedSource
 {
     private const API = 'https://api.github.com';
 
@@ -96,6 +96,11 @@ class GitHubOrgSource implements CuratedSource
         }
 
         return $this->toExtra($repo);
+    }
+
+    public function tagsOf(Coordinate $coordinate): array
+    {
+        return strcasecmp($coordinate->namespace(), $this->organization) === 0 ? $this->tags($coordinate) : [];
     }
 
     public function unavailableReason(): ?string

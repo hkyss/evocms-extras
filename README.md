@@ -79,9 +79,11 @@ running is answered `409` rather than left to run two Composer resolutions over 
 with an error while the module or another command holds it; a `--dry-run` takes none. A lock file
 that cannot be opened counts as held.
 
-The endpoints live under `/api/v1/extras/admin` and answer to a signed-in manager and nobody else;
-a write — an install or a removal — also has to carry `X-Requested-With`, which the module's jQuery
-sends and a form on another site cannot.
+The endpoints live under `/api/v1/extras/admin` and answer to a signed-in manager whose role may run
+modules (`exec_module`), the permission the header entry asks for. Planning, installing and
+removing also ask for the permission to save plugins (`save_plugin`), which of the roles Evolution
+3.1 ships only Administrator has. A write also has to carry `X-Requested-With`, which the module's
+jQuery sends and a form on another site cannot.
 
 ## Formats
 
@@ -216,6 +218,11 @@ php artisan extra:update --dry-run
 With no arguments it offers the installed extras as a list to tick, and updates everything
 installed when run unattended.
 
+For a Composer extra the releases are read from Packagist; the bundled snapshot answers only when
+Packagist does not. A constraint that is not an exact version, such as `^1.0`, is kept and Composer
+moves within it. Without `--use-version` nothing goes back to an older release than the one the site
+runs.
+
 ### `extra:remove`
 
 ```bash
@@ -302,8 +309,11 @@ format has no uninstall, and this package removes only what it has a record of.
   again through here beside them, so it gains an install record and can be removed afterwards. Set
   aside rather than written over: an installer of the legacy format finds its elements by name, so
   a row left under its own would be overwritten and there would be nothing left to switch back on.
-  The version is the one the site is running, where the catalog publishes that one — taking a site
-  off the version it chose is an update, not a takeover.
+  The version is the one the site is running, where the extra has a tag for it — taking a site off
+  the version it chose is an update, not a takeover. Where it has none, the plan says which version
+  goes in and which the site runs. Elements of the extra that were not set aside, chunks, variables
+  and templates included, stay as the site has them. `--dry-run` lists the files, elements and SQL
+  of every adopted extra.
 - **replace** a row the catalog answers for with a Composer package: the row goes dark and the
   package is installed in its place. `CodeMirror` for `evolution-cms/ecodemirror` is the one
   mapping shipped; the rest of the map is yours, under `takeover.replacements`.

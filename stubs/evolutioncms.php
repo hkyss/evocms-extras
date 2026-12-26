@@ -18,7 +18,7 @@ namespace EvolutionCMS {
         {
         }
 
-        public function hasPermission(string $permission): bool
+        public function hasPermission(string $permission, string $context = ''): bool
         {
         }
 

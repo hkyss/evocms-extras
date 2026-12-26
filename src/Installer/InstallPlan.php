@@ -4,6 +4,7 @@ namespace hkyss\Extras\Installer;
 
 use hkyss\Extras\Domain\Coordinate;
 use hkyss\Extras\Domain\ExtraFormat;
+use hkyss\Extras\Legacy\ElementType;
 
 /** Everything that will happen to the site, assembled before anything changes. */
 final class InstallPlan
@@ -47,6 +48,43 @@ final class InstallPlan
     public function step(StepKind $kind, string $summary, array $data = []): self
     {
         return $this->add(new PlanStep($kind, $summary, $data));
+    }
+
+    /**
+     * The same plan leaving alone the elements the site already has under a name the archive uses.
+     *
+     * @param list<string> $replaceable lowercase "type/name" keys that are written all the same
+     */
+    public function keepingElements(array $replaceable = []): self
+    {
+        $plan = clone $this;
+        $plan->steps = [];
+
+        foreach ($this->steps as $step) {
+            $name = (string) $step->get('name');
+            $key = (string) $step->get('type') . '/' . mb_strtolower($name);
+
+            if (
+                $step->kind() !== StepKind::ElementUpsert
+                || $step->get('action') !== 'update'
+                || in_array($key, $replaceable, true)
+            ) {
+                $plan->steps[] = $step;
+
+                continue;
+            }
+
+            $type = ElementType::tryFrom((string) $step->get('type'));
+            $label = ($type?->singular() ?? (string) $step->get('type')) . ' ' . $name;
+
+            $plan->step(StepKind::ElementSkip, "keep {$label} (the site has its own)", [
+                'type' => $step->get('type'),
+                'name' => $name,
+            ]);
+            $plan->warn(sprintf('%s is left as the site has it', $label));
+        }
+
+        return $plan;
     }
 
     public function warn(string $message): self

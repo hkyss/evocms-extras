@@ -5,6 +5,33 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), version
 their options, the `Installer` interface, the catalog snapshot schema — is stable: a breaking
 change needs a major version.
 
+## [1.8.0] - 2026-12-26
+
+### Changed
+
+- The module's API asks for the same permission as its menu entry, `exec_module`. Planning,
+  installing and removing also ask for `save_plugin`, which of the default roles only Administrator
+  has. Give it to any other role that manages extras from the manager.
+
+### Fixed
+
+- `extra:install`, `extra:update`, the module and `extra:takeover` read the releases of a Composer
+  extra from Packagist. The bundled snapshot answers only when Packagist does not; it used to decide
+  the version and could downgrade a site. A pre-release no longer counts as the latest release.
+- Without `--use-version` nothing is moved to an older release, and a constraint such as `^1.0` is
+  kept instead of being replaced by an exact version.
+- `extra:remove` and `extra:update` work on an installed extra no source answers for any more, such
+  as one from a private repository or an archived one. The bare `extra:update` and the remove list
+  no longer skip them.
+- A failed Composer run puts `core/composer.lock` back along with the manifest and reinstalls what
+  it names. The lock used to keep the change that the message called rolled back.
+- A legacy removal that cannot delete a file fails and keeps the record of what is left, so it can
+  be run again.
+- `extra:update` of a legacy extra that is not installed installs nothing.
+- `extra:takeover` leaves the elements a site already has, other than the rows it sets aside, instead
+  of overwriting them. It looks the site's version up among the extra's tags, says when it installs
+  another one, and lists what each adopted extra would write in `--dry-run`.
+
 ## [1.7.1] - 2026-12-24
 
 The `extras-evolution` organisation has no repositories on GitHub any more, and the catalog stops
