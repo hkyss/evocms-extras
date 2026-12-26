@@ -211,6 +211,8 @@ class ListCommand extends AbstractExtraCommand
                 return self::SUCCESS;
             }
 
+            $entry['extra'] = $this->spin('reading releases', fn () => $this->catalog->current($entry['extra']));
+
             $this->presenter()->card($entry['extra'], $entry['state']);
 
             $status = $this->act($entry);
@@ -300,7 +302,7 @@ class ListCommand extends AbstractExtraCommand
         $ui->blank();
         $ui->note('warn', sprintf(
             '%s not verified against Evolution CMS 3. Most legacy extras were written for '
-            . 'MODX Evolution 1.x; installing them needs --force.',
+            . 'MODX Evolution 1.x; installing an unverified legacy extra needs --force.',
             $unverified === 1 ? 'One extra is' : $unverified . ' extras are'
         ));
     }
